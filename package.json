@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env.local src/index.ts",
     "start": "node --env-file-if-exists=.env.local dist/index.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

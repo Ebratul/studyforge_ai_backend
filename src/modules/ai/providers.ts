@@ -6,7 +6,7 @@ import { AppError } from "../../lib/errors.js";
 export const toWire = (p: AiProvider): ProviderId => p.toLowerCase() as ProviderId;
 export const fromWire = (p: string): AiProvider => p.toUpperCase() as AiProvider;
 
-export const REAL_PROVIDERS: AiProvider[] = ["OPENAI", "OPENROUTER", "GROQ"];
+export const REAL_PROVIDERS: AiProvider[] = ["OPENAI", "OPENROUTER", "GROQ", "GEMINI"];
 
 export function enabledProviders(): AiProvider[] {
   return getEnv().ALLOW_MOCK_PROVIDER ? [...REAL_PROVIDERS, "MOCK"] : REAL_PROVIDERS;
@@ -19,7 +19,7 @@ export function parseProvider(value: string): AiProvider {
   return p as AiProvider;
 }
 
-export const PROVIDER_LABEL: Record<AiProvider, string> = { OPENAI: "OpenAI", OPENROUTER: "OpenRouter", GROQ: "Groq", MOCK: "Mock (testing only)" };
+export const PROVIDER_LABEL: Record<AiProvider, string> = { OPENAI: "OpenAI", OPENROUTER: "OpenRouter", GROQ: "Groq", GEMINI: "Gemini", MOCK: "Mock (testing only)" };
 
 /**
  * The connection form has no provider selector: the provider is derived from the key (AI_CONNECTION_SPEC §0.3) and every provider has a
@@ -31,6 +31,7 @@ export function deriveProvider(apiKey: string, allowMock: boolean = getEnv().ALL
   if (allowMock && k.startsWith("mock-")) return "MOCK";
   if (k.startsWith("sk-or-")) return "OPENROUTER";
   if (k.startsWith("gsk_")) return "GROQ";
+  if (k.startsWith("AIza")) return "GEMINI";
   if (k.startsWith("sk-")) return "OPENAI";
   return "OPENROUTER";
 }

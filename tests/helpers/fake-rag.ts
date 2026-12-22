@@ -12,6 +12,7 @@ export const CATALOG: ProviderCatalogEntry[] = [
   { id: "openai", name: "OpenAI", capabilities: { chat: true, embeddings: true, streaming: true, structured_output: "model-dependent" } },
   { id: "openrouter", name: "OpenRouter", capabilities: { chat: true, embeddings: true, streaming: true, structured_output: "model-dependent" } },
   { id: "groq", name: "Groq", capabilities: { chat: true, embeddings: false, streaming: true, structured_output: "model-dependent" } },
+  { id: "gemini", name: "Gemini", capabilities: { chat: true, embeddings: true, streaming: true, structured_output: "model-dependent" } },
   { id: "mock", name: "Mock (testing only)", capabilities: { chat: true, embeddings: true, streaming: true, structured_output: "yes" } },
 ];
 

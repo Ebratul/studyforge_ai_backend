@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1" # weekly: dependency audit catches advisories published after the last push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Throw-away values for CI only. Never real credentials.
+  TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/studyforge_test
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/studyforge_test
+  BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-1234567890
+  CREDENTIAL_ENCRYPTION_KEY: Y2ktb25seS1jcmVkZW50aWFsLWtleS0zMi1ieXRlcyE=
+  RAG_AGENT_TOKEN: ci-only-rag-agent-token-0123456789abcdef
+  APP_URL: http://localhost:3100
+
+jobs:
+  test:
+    name: lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: studyforge_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  migrations:
+    name: migrations apply cleanly and match the schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/studyforge_ci_migrate_test
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: studyforge_ci_migrate_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prisma migrate deploy
+      - run: pnpm prisma migrate status
+      - run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - name: Flag destructive SQL in migrations
+        run: |
+          if grep -nEi '^\s*(DROP (TABLE|COLUMN|TYPE|SCHEMA)|TRUNCATE|DELETE FROM)\b' prisma/migrations/*/migration.sql; then
+            echo "::warning::Destructive statements found in migrations (see log). Confirm they are intentional and safe for production data."
+          fi
+
+  security:
+    name: secret scan and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - run: bash scripts/scan-secrets.sh
+      - run: pnpm audit --prod

@@ -59,7 +59,8 @@ export type AuditAction =
   | "admin.user_status_changed"
   | "admin.user_role_changed"
   | "admin.sessions_revoked"
-  | "admin.job_retried";
+  | "admin.job_retried"
+  | "admin.rag_settings_updated";
 
 /** One-way, keyed hash so audit rows can correlate abuse without storing raw IPs. */
 export function hashIp(ip: string | null | undefined): string | null {

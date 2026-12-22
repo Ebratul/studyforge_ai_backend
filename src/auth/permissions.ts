@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   "admin:jobs:manage": ["ADMIN"],
   "admin:health:view": ["ADMIN", "SUPPORT"],
   "admin:config:view": ["ADMIN"],
+  "admin:config:manage": ["ADMIN"],
   "account:manage-own": ["USER", "SUPPORT", "ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 

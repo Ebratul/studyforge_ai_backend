@@ -28,7 +28,7 @@ export type ReindexTarget = { provider: AiProvider; modelId: string; dimension: 
 export type ReindexView = {
   id: string;
   status: "BUILDING" | "FAILED";
-  provider: "openrouter" | "openai" | "groq" | "mock";
+  provider: "openrouter" | "openai" | "groq" | "gemini" | "mock";
   modelId: string;
   dimension: number;
   progress: { total: number; done: number };

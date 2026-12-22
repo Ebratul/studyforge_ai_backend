@@ -14,6 +14,7 @@ import { documentIdentitySelect, embeddingCredentials, guidanceFor, identityOf, 
 import { resolveModel, toWireParams } from "../ai/preferences.js";
 import { toWire } from "../ai/providers.js";
 import { assertWithinQuota, recordUsage } from "../ai/usage.js";
+import { effectiveRagSettings } from "../rag-settings/service.js";
 import { DEFAULT_TITLE, ownedConversation, toMessageView, type MessageView } from "./service.js";
 
 /** Must match the text produced by rag_agent's gate (rag_agent/CONTRACT.md §4.1). Used when there are no documents to search. */
@@ -146,6 +147,7 @@ export async function prepareChat(
     return { userMessage, assistant };
   });
 
+  const ragSettings = await effectiveRagSettings();
   const request: ChatRequest = {
     request_id: randomUUID(),
     user_id: user.id,
@@ -160,7 +162,7 @@ export async function prepareChat(
     messages,
     document_ids: documentIds,
     use_documents: documentIds.length > 0,
-    retrieval: { top_k: env.RETRIEVAL_TOP_K, min_similarity: env.RETRIEVAL_MIN_SIMILARITY, max_context_chars: env.RETRIEVAL_MAX_CONTEXT_CHARS },
+    retrieval: { top_k: ragSettings.retrievalTopK, min_similarity: ragSettings.retrievalMinSimilarity, max_context_chars: ragSettings.retrievalMaxContextChars },
   };
 
   const noDocumentsInDocOnly = conv.mode === "DOCUMENT_ONLY" && documentIds.length === 0;

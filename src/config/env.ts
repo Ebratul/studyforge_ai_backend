@@ -21,7 +21,21 @@ const schema = z.object({
   /** Google OAuth 2.0 web client. Server-side only; set both or neither (Google sign-in is hidden when unset). */
   AUTH_GOOGLE_ID: z.string().min(10).optional(),
   AUTH_GOOGLE_SECRET: z.string().min(10).optional(),
+  /**
+   * Public demo account (docs/DEMO_ACCOUNT.md): a normal USER whose credentials are shown pre-filled on the sign-in page. The backend
+   * creates it on first use; its password, e-mail and deletion are locked so visitors cannot lock each other out. false = no demo.
+   */
+  DEMO_ACCOUNT_ENABLED: z.enum(["true", "false", "1", "0"]).default("true").transform((v) => v === "true" || v === "1"),
+  DEMO_ACCOUNT_EMAIL: z.string().trim().toLowerCase().email().default("demo@example.com"),
+  DEMO_ACCOUNT_PASSWORD: z.string().min(1).max(128).default("demo1234"),
+  DEMO_ACCOUNT_NAME: z.string().trim().min(1).max(80).default("Demo Student"),
   SMTP_URL: z.string().url().optional(),
+  /** Alternative to SMTP_URL (e.g. Gmail app password): used only when SMTP_URL is unset. Port 465 = implicit TLS (smtps). */
+  SMTP_HOST: z.string().trim().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().min(3).optional(),
   EMAIL_FROM: z.string().min(3).default("StudyForge <no-reply@localhost>"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 
@@ -87,6 +101,9 @@ const schema = z.object({
   RETRIEVAL_TOP_K: int(6, 1),
   RETRIEVAL_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.3),
   RETRIEVAL_MAX_CONTEXT_CHARS: int(12_000, 500),
+  // Deployment defaults for document chunking; an admin can override them (and the RETRIEVAL_* values) in Admin → RAG settings.
+  CHUNK_TARGET_CHARS: int(3200, 200),
+  CHUNK_OVERLAP_CHARS: int(400, 0),
 
   // --- question generation + bank (Part 3; see docs/PART3_SPEC.md §2) ---
   MCQ_MAX_QUESTIONS_PER_RUN: int(50, 1),
@@ -177,6 +194,14 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   }
   const env = result.data;
   const extra: string[] = [];
+
+  // SMTP_HOST/PORT/USER/PASS/FROM are a friendlier spelling of SMTP_URL/EMAIL_FROM; an explicit SMTP_URL always wins.
+  if (!env.SMTP_URL && env.SMTP_HOST) {
+    const port = env.SMTP_PORT ?? 587;
+    const auth = env.SMTP_USER ? `${encodeURIComponent(env.SMTP_USER)}${env.SMTP_PASS ? `:${encodeURIComponent(env.SMTP_PASS)}` : ""}@` : "";
+    env.SMTP_URL = `${port === 465 ? "smtps" : "smtp"}://${auth}${env.SMTP_HOST}:${port}`;
+  }
+  if (env.SMTP_FROM && !source.EMAIL_FROM) env.EMAIL_FROM = env.SMTP_FROM;
 
   if (!decodeKey(env.CREDENTIAL_ENCRYPTION_KEY)) extra.push("CREDENTIAL_ENCRYPTION_KEY: must be 32 random bytes, base64-encoded");
   for (const k of (env.CREDENTIAL_ENCRYPTION_KEY_PREVIOUS ?? "").split(",").filter(Boolean)) {

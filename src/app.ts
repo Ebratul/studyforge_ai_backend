@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { getAuth } from "./auth/auth.js";
+import { demoAccount } from "./auth/demo-account.js";
 import type { RagAgentClient } from "./clients/rag-agent.js";
 import { isGoogleConfigured } from "./config/env.js";
 import { db } from "./lib/db.js";
@@ -22,8 +23,19 @@ import type { Storage } from "./modules/documents/storage/types.js";
 
 export type Deps = { rag: RagAgentClient; storage: Storage };
 
-export function createApp(deps: Deps) {
+/** `afterResponse`: optional hook run once a request has been handled (the serverless entry uses it to drain background jobs). */
+export function createApp(deps: Deps, opts: { afterResponse?: () => void } = {}) {
   const app = new Hono<AppEnv>();
+  if (opts.afterResponse) {
+    const hook = opts.afterResponse;
+    app.use("*", async (_c, next) => {
+      try {
+        await next();
+      } finally {
+        hook();
+      }
+    });
+  }
   app.use("*", requestContext);
   app.onError(onError);
   app.notFound(onNotFound);
@@ -41,7 +53,8 @@ export function createApp(deps: Deps) {
   });
 
   // Which optional sign-in providers are configured (public, no secrets), so the UI only offers working buttons.
-  app.get("/api/auth-providers", (c) => c.json({ google: isGoogleConfigured() }));
+  // `demo`: the public demo account's credentials, pre-filled on the sign-in page (public by design; docs/DEMO_ACCOUNT.md).
+  app.get("/api/auth-providers", (c) => c.json({ google: isGoogleConfigured(), demo: demoAccount() }));
 
   // CSRF: every mutating /api request must carry our own Origin (the browser sends the frontend origin).
   app.use("/api/*", async (c, next) => {

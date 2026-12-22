@@ -7,11 +7,15 @@ import { isMailConfigured, sendMail } from "../lib/mail.js";
 import { recordAudit } from "../lib/audit.js";
 import { logger } from "../lib/logger.js";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../lib/password-policy.js";
+import { ensureDemoAccount, isDemoEmail, isDemoUser } from "./demo-account.js";
 import { googleIdentityProblem, mapGoogleProfile } from "./google-profile.js";
 import { createWelcomeNotification, notifyUsers } from "../modules/account/notifications.js";
 import { queueDeleteUserVectors } from "../modules/vectors/store.js";
 
 const SESSION_FRESH_SECONDS = 60 * 15;
+
+/** Actions refused for the shared demo account, so one visitor can't lock the others out. */
+const DEMO_LOCKED_PATHS = new Set(["/change-password", "/change-email", "/delete-user", "/set-password", "/link-social", "/unlink-account"]);
 
 /** Only the provider-issued credentials are dropped; the Account row itself (provider + provider account id) is what we need. */
 const TOKEN_FIELDS_CLEARED = { accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null } as const;
@@ -216,6 +220,16 @@ function createAuth() {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Demo account (docs/DEMO_ACCOUNT.md): created on its first sign-in, and its shared credentials can't be changed by a visitor.
+        if (ctx.path === "/sign-in/email" && isDemoEmail((ctx.body as { email?: unknown } | undefined)?.email)) {
+          await ensureDemoAccount((body) => getAuth().api.signUpEmail({ body }));
+        }
+        if (DEMO_LOCKED_PATHS.has(ctx.path)) {
+          const session = await getSessionFromCtx(ctx);
+          if (session && (await isDemoUser(session.user.id))) {
+            throw new APIError("FORBIDDEN", { code: "DEMO_ACCOUNT_LOCKED", message: "The demo account is shared, so its password, email and the account itself can't be changed. Create your own free account to do that." });
+          }
+        }
         // Connecting a new sign-in method is a sensitive action: a stolen, older session must not be able to attach an attacker's Google account.
         if (ctx.path !== "/link-social") return;
         const session = await getSessionFromCtx(ctx);

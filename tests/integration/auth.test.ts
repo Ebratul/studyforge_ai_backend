@@ -40,8 +40,13 @@ describe("registration", () => {
     if (user) expect(user.role).toBe("USER");
   });
 
-  it("rejects weak passwords", async () => {
-    await expect(getAuth().api.signUpEmail({ body: { name: "A", email: `w-${randomUUID()}@example.test`, password: "short" } })).rejects.toThrow();
+  it("accepts any non-empty password (numbers only, short, letters only) and rejects an empty or absurdly long one", async () => {
+    for (const password of ["1234", "a", "onlyletters"]) {
+      const res = await getAuth().api.signUpEmail({ body: { name: "A", email: `p-${randomUUID()}@example.test`, password } });
+      expect(res.user.id).toBeTruthy();
+    }
+    await expect(getAuth().api.signUpEmail({ body: { name: "A", email: `e-${randomUUID()}@example.test`, password: "" } })).rejects.toThrow();
+    await expect(getAuth().api.signUpEmail({ body: { name: "A", email: `l-${randomUUID()}@example.test`, password: "x".repeat(129) } })).rejects.toThrow();
   });
 });
 

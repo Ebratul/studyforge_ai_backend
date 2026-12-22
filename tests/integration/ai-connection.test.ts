@@ -440,6 +440,7 @@ describe("providers and the mock provider", () => {
   it("derives the provider from the key shape; mock only when explicitly enabled", () => {
     expect(deriveProvider("sk-or-v1-abc", false)).toBe("OPENROUTER");
     expect(deriveProvider("gsk_abc", false)).toBe("GROQ");
+    expect(deriveProvider("AIzaSyExample", false)).toBe("GEMINI");
     expect(deriveProvider("sk-proj-abc", false)).toBe("OPENAI");
     expect(deriveProvider("anything-else-123", false)).toBe("OPENROUTER");
     expect(deriveProvider("mock-valid-key", true)).toBe("MOCK");

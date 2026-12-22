@@ -3,6 +3,7 @@ const SECRET_PATTERNS: RegExp[] = [
   /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,
   /\bsk-(?:or-|proj-)?[A-Za-z0-9_-]{16,}/g, // OpenAI / OpenRouter style
   /\bgsk_[A-Za-z0-9]{16,}/g, // Groq
+  /\bAIza[0-9A-Za-z_-]{30,}/g, // Google / Gemini
   /\b(postgres(?:ql)?|smtp|redis)s?:\/\/[^\s"']*:[^\s"'@]+@/gi, // credentials inside URLs
 ];
 

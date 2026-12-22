@@ -7,7 +7,7 @@ import { redactString } from "../lib/redact.js";
  * - API keys travel only in request bodies and are never put into error messages or logs.
  */
 
-export type ProviderId = "openai" | "openrouter" | "groq" | "mock";
+export type ProviderId = "openai" | "openrouter" | "groq" | "gemini" | "mock";
 
 export type ProviderCatalogEntry = {
   id: ProviderId;
@@ -227,6 +227,8 @@ export type IngestParams = {
   mime_type: string;
   processing_version: number;
   embedding: EmbeddingCredentials;
+  /** Admin-chosen chunk sizes (Admin → RAG settings); rag_agent falls back to its env defaults when omitted. */
+  chunking?: { target_chars: number; overlap_chars: number };
 };
 
 /** `unknown` = a legacy chunk set whose provider was never recorded. */

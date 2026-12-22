@@ -2,3 +2,9 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+# Security floors for transitive dependencies (pnpm audit --prod in CI). Remove once the parents ship fixed versions.
+overrides:
+  vite@>=8.3.0 <8.3.7: ">=8.3.7"
+  effect@<=3.22.0: ">=3.22.1 <4"
+  cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1 <8"
+  mysql2@<=3.24.6: ">=3.25.0 <4"

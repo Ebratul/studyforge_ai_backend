@@ -7,6 +7,9 @@ import { redactString } from "../lib/redact.js";
  * - API keys travel only in request bodies and are never put into error messages or logs.
  */
 
+/** How long /api/ready waits for rag_agent's /ready before reporting ai as down. */
+export const RAG_READY_TIMEOUT_MS = 15_000;
+
 export type ProviderId = "openai" | "openrouter" | "groq" | "gemini" | "mock";
 
 export type ProviderCatalogEntry = {
@@ -532,9 +535,10 @@ export class HttpRagAgentClient implements RagAgentClient {
     });
   }
 
+  /** Generous timeout: a serverless rag_agent can take several seconds to wake and open its DB pool. */
   async ready() {
     try {
-      const res = await fetch(`${this.base}/ready`, { signal: AbortSignal.timeout(3000) });
+      const res = await fetch(`${this.base}/ready`, { signal: AbortSignal.timeout(RAG_READY_TIMEOUT_MS) });
       return res.ok;
     } catch {
       return false;

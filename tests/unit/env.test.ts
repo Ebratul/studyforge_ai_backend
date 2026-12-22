@@ -112,3 +112,18 @@ describe("Google sign-in configuration", () => {
     }
   });
 });
+
+describe("SMTP parts", () => {
+  it("builds SMTP_URL and EMAIL_FROM from SMTP_HOST/PORT/USER/PASS/FROM, encoding the credentials", () => {
+    const env = parseEnv({ ...valid, SMTP_HOST: "smtp.gmail.com", SMTP_PORT: "587", SMTP_USER: "me@gmail.com", SMTP_PASS: "ab cd/ef", SMTP_FROM: "StudyForge <me@gmail.com>" });
+    expect(env.SMTP_URL).toBe("smtp://me%40gmail.com:ab%20cd%2Fef@smtp.gmail.com:587");
+    expect(env.EMAIL_FROM).toBe("StudyForge <me@gmail.com>");
+    expect(parseEnv({ ...valid, SMTP_HOST: "mail.example.com", SMTP_PORT: "465" }).SMTP_URL).toBe("smtps://mail.example.com:465");
+  });
+  it("an explicit SMTP_URL / EMAIL_FROM wins, and nothing is configured without a host", () => {
+    expect(parseEnv({ ...valid, SMTP_URL: "smtp://a:b@x.example:25", SMTP_HOST: "ignored.example" }).SMTP_URL).toBe("smtp://a:b@x.example:25");
+    expect(parseEnv({ ...valid, SMTP_FROM: "A <a@x.example>", EMAIL_FROM: "B <b@x.example>" }).EMAIL_FROM).toBe("B <b@x.example>");
+    expect(parseEnv({ ...valid, SMTP_USER: "u", SMTP_PASS: "p" }).SMTP_URL).toBeUndefined();
+  });
+});
+

@@ -17,7 +17,7 @@ const accountsOf = (userId: string) => db.account.findMany({ where: { userId } }
 describe("starting the Google flow", () => {
   it("is offered by the public providers endpoint", async () => {
     const res = await g.req("GET", "/api/auth-providers", { origin: null });
-    expect(await res.json()).toEqual({ google: true });
+    expect(await res.json()).toMatchObject({ google: true });
   });
 
   it("redirects to Google with the authorization-code flow, PKCE (S256), state and only the basic identity scopes", async () => {

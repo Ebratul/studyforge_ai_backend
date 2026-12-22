@@ -127,3 +127,11 @@ describe("SMTP parts", () => {
   });
 });
 
+describe("boolean flags", () => {
+  it("accept common spellings, case and stray quotes", () => {
+    for (const v of ["True", "TRUE", " true ", '"true"', "1", "yes", "On"]) expect(parseEnv({ ...valid, SMTP_URL: "smtp://x.example:25", AUTH_REQUIRE_EMAIL_VERIFICATION: v }).AUTH_REQUIRE_EMAIL_VERIFICATION).toBe(true);
+    for (const v of ["False", "0", "no", "OFF"]) expect(parseEnv({ ...valid, AUTH_REQUIRE_EMAIL_VERIFICATION: v }).AUTH_REQUIRE_EMAIL_VERIFICATION).toBe(false);
+    expect(() => parseEnv({ ...valid, AUTH_REQUIRE_EMAIL_VERIFICATION: "maybe" })).toThrow();
+  });
+});
+

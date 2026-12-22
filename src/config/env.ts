@@ -1,9 +1,12 @@
 import { z } from "zod";
 
-const bool = z
-  .enum(["true", "false", "1", "0"])
-  .default("false")
-  .transform((v) => v === "true" || v === "1");
+/** Boolean flags accept true/false/1/0/yes/no/on/off in any case, with stray quotes or spaces (values pasted into hosting dashboards). */
+const flag = (def: "true" | "false") =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().replace(/^["']|["']$/g, "").toLowerCase() : v),
+    z.enum(["true", "false", "1", "0", "yes", "no", "on", "off"]).default(def).transform((v) => v === "true" || v === "1" || v === "yes" || v === "on"),
+  );
+const bool = flag("false");
 
 const int = (def: number, min = 0) => z.coerce.number().int().min(min).default(def);
 const MiB = 1024 * 1024;
@@ -25,7 +28,7 @@ const schema = z.object({
    * Public demo account (docs/DEMO_ACCOUNT.md): a normal USER whose credentials are shown pre-filled on the sign-in page. The backend
    * creates it on first use; its password, e-mail and deletion are locked so visitors cannot lock each other out. false = no demo.
    */
-  DEMO_ACCOUNT_ENABLED: z.enum(["true", "false", "1", "0"]).default("true").transform((v) => v === "true" || v === "1"),
+  DEMO_ACCOUNT_ENABLED: flag("true"),
   DEMO_ACCOUNT_EMAIL: z.string().trim().toLowerCase().email().default("demo@example.com"),
   DEMO_ACCOUNT_PASSWORD: z.string().min(1).max(128).default("demo1234"),
   DEMO_ACCOUNT_NAME: z.string().trim().min(1).max(80).default("Demo Student"),
@@ -157,7 +160,7 @@ const schema = z.object({
   METRICS_FLUSH_SECONDS: int(30, 5),
 
   // --- background jobs ---
-  JOB_WORKER_ENABLED: z.enum(["true", "false", "1", "0"]).default("true").transform((v) => v === "true" || v === "1"),
+  JOB_WORKER_ENABLED: flag("true"),
   JOB_POLL_INTERVAL_MS: int(1000, 50),
   JOB_CONCURRENCY: int(2, 1),
 });

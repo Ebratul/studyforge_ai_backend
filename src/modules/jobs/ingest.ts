@@ -9,6 +9,7 @@ import { resolveModel } from "../ai/preferences.js";
 import { StorageError, type Storage } from "../documents/storage/types.js";
 import { deleteStoredObject } from "../documents/service.js";
 import { queueSupersededVectors } from "../vectors/store.js";
+import { effectiveRagSettings } from "../rag-settings/service.js";
 import type { Handlers } from "./worker.js";
 import { RetryableJobError } from "./queue.js";
 
@@ -75,6 +76,7 @@ export function ingestHandlers(rag: RagAgentClient, storage: Storage): Handlers 
         return failDocument(doc.id, "STORAGE_ERROR", "The stored file could not be read. Please upload it again.");
       }
 
+      const ragSettings = await effectiveRagSettings();
       try {
         const result = await rag.ingest(
           {
@@ -84,6 +86,7 @@ export function ingestHandlers(rag: RagAgentClient, storage: Storage): Handlers 
             mime_type: doc.mimeType,
             processing_version: doc.processingVersion + 1,
             embedding: embeddingCredentials(embedding, key),
+            chunking: { target_chars: ragSettings.chunkTargetChars, overlap_chars: ragSettings.chunkOverlapChars },
           },
           bytes,
           (_stage, progress) => void db.document.updateMany({ where: { id: doc.id, status: "PROCESSING" }, data: { progress: Math.min(99, Math.max(0, progress)) } }).catch(() => undefined),

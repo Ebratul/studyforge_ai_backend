@@ -1158,3 +1158,16 @@ model ServiceHeartbeat {
   beatAt DateTime
   info   Json?
 }
+
+// Site-wide RAG tuning chosen by an ADMIN in the admin area (docs/RAG_SETTINGS_SPEC.md). One row, id "default".
+// A NULL column means "use the deployment default" (the backend env value); the backend sends the effective values to rag_agent on every request.
+model RagSettings {
+  id                       String   @id @default("default")
+  chunkTargetChars         Int?
+  chunkOverlapChars        Int?
+  retrievalTopK            Int?
+  retrievalMinSimilarity   Float?
+  retrievalMaxContextChars Int?
+  updatedById              String?
+  updatedAt                DateTime @updatedAt
+}

@@ -5,6 +5,7 @@ import type { AppEnv } from "../../http/context.js";
 import { requireAuth, requirePermissionMw } from "../../http/middleware.js";
 import type { Storage } from "../documents/storage/types.js";
 import { auditQuery, idParam, metricsQuery, patchUserBody, usersQuery } from "./schemas.js";
+import { ragSettingsBody, ragSettingsView, updateRagSettings } from "../rag-settings/service.js";
 import { auditEvents, effectiveConfig, health, jobs, listUsers, metrics, overview, retryJob, revokeUserSessions, updateUser, usage } from "./service.js";
 
 const query = (c: { req: { url: string } }) => Object.fromEntries(new URL(c.req.url).searchParams);
@@ -34,5 +35,9 @@ export function adminRoutes(deps: { rag: RagAgentClient; storage: Storage }) {
   r.get("/health", requirePermissionMw("admin:health:view"), async (c) => c.json(await health(deps)));
   r.get("/audit", requirePermissionMw("admin:audit:view"), async (c) => c.json(await auditEvents(parseWith(auditQuery, query(c)))));
   r.get("/config", requirePermissionMw("admin:config:view"), (c) => c.json({ config: effectiveConfig() }));
+  r.get("/rag-settings", requirePermissionMw("admin:config:view"), async (c) => c.json({ settings: await ragSettingsView() }));
+  r.put("/rag-settings", requirePermissionMw("admin:config:manage"), async (c) =>
+    c.json({ settings: await updateRagSettings(c.get("user"), await readJson(c.req.raw, ragSettingsBody)) }),
+  );
   return r;
 }

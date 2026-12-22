@@ -87,6 +87,9 @@ const schema = z.object({
   RETRIEVAL_TOP_K: int(6, 1),
   RETRIEVAL_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.3),
   RETRIEVAL_MAX_CONTEXT_CHARS: int(12_000, 500),
+  // Deployment defaults for document chunking; an admin can override them (and the RETRIEVAL_* values) in Admin → RAG settings.
+  CHUNK_TARGET_CHARS: int(3200, 200),
+  CHUNK_OVERLAP_CHARS: int(400, 0),
 
   // --- question generation + bank (Part 3; see docs/PART3_SPEC.md §2) ---
   MCQ_MAX_QUESTIONS_PER_RUN: int(50, 1),

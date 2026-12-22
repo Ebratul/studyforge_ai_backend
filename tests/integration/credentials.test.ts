@@ -107,7 +107,7 @@ describe("BYOK credential storage", () => {
       const c = client(t, await createUser());
       expect((await c.put("/api/ai/credentials/mock", { apiKey: KEY })).status).toBe(422);
       const providers = (await (await c.get("/api/ai/providers")).json()).providers.map((p: { id: string }) => p.id);
-      expect(providers).toEqual(["openai", "openrouter", "groq"]);
+      expect(providers).toEqual(["openai", "openrouter", "groq", "gemini"]);
     } finally {
       process.env.ALLOW_MOCK_PROVIDER = prev;
       resetEnvCache();

@@ -7,7 +7,7 @@ import { redactString } from "../lib/redact.js";
  * - API keys travel only in request bodies and are never put into error messages or logs.
  */
 
-export type ProviderId = "openai" | "openrouter" | "groq" | "mock";
+export type ProviderId = "openai" | "openrouter" | "groq" | "gemini" | "mock";
 
 export type ProviderCatalogEntry = {
   id: ProviderId;

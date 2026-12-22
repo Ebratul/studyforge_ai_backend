@@ -47,7 +47,7 @@ export type ConnectionInput = z.infer<typeof connectionInput>;
 
 export type ConnectionView = {
   configured: boolean;
-  provider: "openrouter" | "openai" | "groq" | "mock" | null;
+  provider: "openrouter" | "openai" | "groq" | "gemini" | "mock" | null;
   providerLabel: string | null;
   apiKey: { configured: boolean; masked: string | null; status: CredentialStatus | null };
   chatModelId: string | null;

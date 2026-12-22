@@ -1,5 +1,6 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/lib/db.js";
+import { effectiveRagSettings } from "../../src/modules/rag-settings/service.js";
 import { ingestHandlers } from "../../src/modules/jobs/ingest.js";
 import { runDueJobs } from "../../src/modules/jobs/worker.js";
 import { client, makeApp, readSse, setupAi, type TestApp } from "../helpers/http.js";
@@ -97,5 +98,13 @@ describe("the saved values reach rag_agent", () => {
     await client(t, u).raw("POST", "/api/documents", form);
     await runDueJobs(ingestHandlers(t.rag, t.storage));
     expect(t.rag.ingestCalls.at(-1)?.params.chunking).toEqual({ target_chars: 3200, overlap_chars: 400 });
+  });
+});
+
+describe("resilience", () => {
+  it("if the settings table cannot be read (migration not yet applied), chat and ingest use the defaults instead of failing", async () => {
+    const spy = vi.spyOn(db.ragSettings, "findUnique").mockRejectedValueOnce(new Error('relation "RagSettings" does not exist'));
+    expect(await effectiveRagSettings()).toEqual({ chunkTargetChars: 3200, chunkOverlapChars: 400, retrievalTopK: 6, retrievalMinSimilarity: 0.3, retrievalMaxContextChars: 12000 });
+    spy.mockRestore();
   });
 });

@@ -4,6 +4,7 @@ import { getEnv } from "../../config/env.js";
 import { recordAudit } from "../../lib/audit.js";
 import { db } from "../../lib/db.js";
 import { AppError } from "../../lib/errors.js";
+import { logger } from "../../lib/logger.js";
 
 /**
  * Site-wide RAG tuning (docs/RAG_SETTINGS_SPEC.md). An ADMIN edits it in the admin area; NULL means "use the deployment default" (env).
@@ -53,7 +54,18 @@ export function ragDefaults(): RagSettingsValues {
 }
 
 type Row = { [K in Key]: number | null } & { updatedAt: Date; updatedById: string | null };
-const readRow = () => db.ragSettings.findUnique({ where: { id: "default" } }) as Promise<Row | null>;
+/**
+ * Chat and ingest must never break because of this optional table: if it cannot be read (e.g. the code is deployed before migration
+ * 20261222090000_rag_settings), the deployment defaults are used. Saving still fails loudly, so an admin notices the missing migration.
+ */
+async function readRow(): Promise<Row | null> {
+  try {
+    return (await db.ragSettings.findUnique({ where: { id: "default" } })) as Row | null;
+  } catch (err) {
+    logger.error("rag_settings.read_failed", { err });
+    return null;
+  }
+}
 
 function merge(row: Pick<Row, Key> | null): RagSettingsValues {
   const d = ragDefaults();
